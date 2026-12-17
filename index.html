@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Keshav's Website</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Quicksand:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#17123a;color:#f3efff;font:500 16px/1.5 Quicksand,sans-serif;overflow-x:hidden}
+.sky{position:fixed;inset:0;z-index:-1;overflow:hidden}
+.wave{position:absolute;width:160vmax;height:55vmax;border-radius:45%;filter:blur(70px);opacity:.45;animation:drift 16s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(18vw,8vh) rotate(18deg)}}
+.star{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 8px 2px #9ff4ff;animation:float 5s ease-in-out infinite alternate}
+@keyframes float{to{transform:translateY(-24px);opacity:.15}}
+main{max-width:560px;margin:auto;padding:24px 16px}
+h1,h2{font-family:'Cormorant Garamond',serif;line-height:1.1;margin:.2em 0 .4em;overflow-wrap:anywhere}
+h1{font-size:3.2rem}h2{font-size:2.1rem}
+.card{background:#ffffff14;border:1px solid #ffffff30;border-radius:24px;padding:20px;margin:14px 0;backdrop-filter:blur(16px);animation:in .4s}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+.mid{text-align:center}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid .card{margin:0}
+.stick{position:sticky;top:8px;z-index:2;background:#2a2260ee}
+.stick p{margin:0}
+input,button,.btn{font:inherit;width:100%;border-radius:16px;padding:13px 16px;margin:6px 0}
+input{background:#0e0a2a80;color:#fff;border:1px solid #ffffff38}
+button,.btn{display:block;text-align:center;text-decoration:none;cursor:pointer;border:1px solid #ffffff40;background:#ffffff12;color:#fff;transition:.2s}
+.main{background:linear-gradient(100deg,#c9b2ff,#8ee9f5);color:#1c1446;font-weight:700;box-shadow:0 0 24px #a78bfa80}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.4}
+:focus-visible{outline:2px solid #8ee9f5}
+.sel{background:#8ee9f540;border-color:#8ee9f5}
+.row{display:flex;gap:10px}
+.opt{display:flex;gap:10px;align-items:center}
+.opt input[type=radio]{width:24px;height:24px;flex:none;accent-color:#8ee9f5}
+.bar{height:8px;background:#ffffff20;border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#c9b2ff,#8ee9f5);transition:width .4s}
+.err{color:#ffd0e4}
+.load{width:46px;height:46px;margin:60px auto;border-radius:50%;border:4px solid #ffffff25;border-top-color:#8ee9f5;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+footer{text-align:center;opacity:.75;padding:16px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="sky" id="sky">
+<div class="wave" style="background:#a78bfa;top:-20vmax;left:-50vmax"></div>
+<div class="wave" style="background:#22d3ee;top:35vh;left:-20vmax;animation-delay:-7s"></div>
+<div class="wave" style="background:#c084fc;bottom:-30vmax;left:-60vmax;animation-delay:-12s"></div>
+</div>
+<main id="app"></main>
+<footer>Made with ❤️</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// Supabase project connection
+const SUPABASE_URL = "https://wazepaokzommwjhzggiu.supabase.co";
+const SUPABASE_KEY = "sb_publishable_f2bmygFwNfjo6v4mQSXXIQ_0OV3QoLJ";
+const sb = SUPABASE_URL && SUPABASE_KEY && window.supabase ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+const app = document.getElementById('app');
+for (let i=0;i<35;i++) document.getElementById('sky').insertAdjacentHTML('beforeend',`<span class="star" style="left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:-${Math.random()*5}s"></span>`);
+
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const $ = id => document.getElementById(id);
+const show = h => { app.innerHTML = h; scrollTo(0,0); };
+const home = `<button onclick="location.hash=''">Home</button>`;
+const fail = m => { const e=$('err'); if(e) e.textContent=m; else show(`<div class="card mid"><p class="err">${esc(m)}</p>${home}</div>`); };
+const loading = () => show('<div class="load" role="status" aria-label="Loading"></div>');
+async function call(promise){
+  if(!sb) throw new Error("Supabase isn't connected yet. Follow the setup steps first.");
+  const {data,error} = await promise;
+  if(error) throw new Error(error.message);
+  return data;
+}
+
+const DEF = [
+["What is my favourite colour?","Lavender","Blue","Black","Pink"],
+["What is my favourite food?","Pizza","Biryani","Momos","Pasta"],
+["What is my dream destination?","Switzerland","Japan","Maldives","Paris"],
+["What do I do in my free time?","Listen to music","Play games","Sleep","Read"],
+["What is my favourite movie genre?","Comedy","Romance","Horror","Action"],
+["Am I an introvert or extrovert?","Introvert","Extrovert","Ambivert","Depends on the day"],
+["What makes me happiest?","Family","Friends","Good food","Success"],
+["What is my biggest fear?","Heights","Failure","Being alone","Insects"],
+["What is my favourite music genre?","Pop","Lo-fi","Bollywood","Hip-hop"],
+["What is my biggest dream?","Travel the world","A great career","A peaceful life","Become famous"]];
+const fresh = () => ({name:'', size:10, qs:DEF.map(([q,...o])=>({q,o,c:null}))});
+let draft = fresh(), game;
+try { draft = JSON.parse(localStorage.getItem('draft')) || draft; } catch {}
+draft.size ||= 10;
+const keep = () => { try { localStorage.setItem('draft', JSON.stringify(draft)); } catch {} };
+
+function Home(){
+  show(`<div class="card mid"><h1>Keshav's Website</h1><h2>How well do you really know me?</h2>
+  <p>Think you know your friend? Take the challenge and prove it!</p>
+  <a class="btn main" href="#create">Create Your Quiz</a><a class="btn" href="#take">Take a Quiz</a><a class="btn" href="#dash">My dashboard</a></div>`);
+}
+function Take(){
+  show(`<div class="card"><h2>Take a quiz</h2><p>Paste the invitation link your friend sent you.</p><input id="link" aria-label="Invitation link"><button class="main" onclick="openLink()">Open quiz</button><p class="err" id="err"></p>${home}</div>`);
+}
+function openLink(){
+  const m=$('link').value.match(/#q\/([0-9a-f-]{36})/i);
+  m ? location.hash='q/'+m[1] : fail("That isn't a valid invitation link.");
+}
+
+const LIB = {"🤝 Friendship":[["What do I value most in a friend?","Honesty","Loyalty","Humour","Kindness"],
+["How do I like to spend time with friends?","Long talks","Going out","Gaming","Eating together"],
+["What upsets me most in a friendship?","Lying","Being ignored","Gossip","Broken plans"],
+["How do I usually make up after a fight?","Say sorry first","Wait for them","Joke it off","Talk it out"],
+["How often do I text first?","Always","Often","Sometimes","Never"],
+["What is my ideal group size?","Just one friend","2 or 3","4 to 6","A big crowd"],
+["What do I do when a friend is sad?","Listen","Give advice","Make them laugh","Bring food"],
+["What gift would I love from a friend?","Handmade card","Food","Gadget","Surprise outing"],
+["How do I prefer to stay in touch?","Texting","Calls","Voice notes","Meeting up"],
+["What kind of friend am I?","The listener","The joker","The planner","The advisor"],
+["How fast do I reply?","Instantly","Within an hour","By night","After days"],
+["What would I do if a friend cancelled?","Feel relieved","Feel hurt","Make new plans","Tease them"],
+["How easily do I trust people?","Very easily","Slowly","Rarely","Depends"],
+["What do I borrow most?","Money","Charger","Notes","Clothes"],
+["Which matters most to me?","Time together","Support","Trust","Fun"],
+["How do I show I care?","Words","Actions","Gifts","Time"],
+["Do I remember birthdays?","Always","Often","Sometimes","Never"],
+["Who plans our meetups?","Me","My friend","Both of us","Nobody"],
+["What would end a friendship for me?","Betrayal","Disrespect","Constant lies","Distance"],
+["Where do I love meeting friends?","Cafe","Home","Park","Mall"]],"🌈 Personality":[["Am I a morning or night person?","Morning","Night","Both","Neither"],
+["How do I handle stress?","Sleep","Talk to someone","Music","Keep busy"],
+["How do I make decisions?","With my heart","With my head","Ask others","Go with the flow"],
+["How am I in a new group?","Chatty","Quiet","Funny","Observing"],
+["What describes me best?","Calm","Energetic","Thoughtful","Playful"],
+["Am I usually on time?","Always","Often","Sometimes","Never"],
+["How tidy am I?","Very tidy","Mostly tidy","Messy","Organised chaos"],
+["What do I do when angry?","Go silent","Speak up","Cry","Walk away"],
+["Which do I prefer?","Plans","Surprises","A bit of both","No plans at all"],
+["What motivates me most?","Family","Success","Money","Passion"],
+["How do I learn best?","Watching","Reading","Doing","Listening"],
+["My biggest strength is?","Patience","Confidence","Creativity","Honesty"],
+["My biggest weakness is?","Overthinking","Laziness","Short temper","Shyness"],
+["Which season suits me?","Summer","Monsoon","Autumn","Winter"],
+["Beach or mountains?","Beach","Mountains","Both","I prefer home"],
+["Tea or coffee?","Tea","Coffee","Both","Neither"],
+["How do I like weekends?","Relaxing","Partying","Travelling","Working on hobbies"],
+["Do I overthink?","Always","Often","Sometimes","Never"],
+["Which animal matches me?","Cat","Dog","Owl","Panda"],
+["How do I take compliments?","Say thanks","Get shy","Deny it","Return one"]],"😂 Funny Questions":[["What would I do with a sudden fortune?","Shop","Travel","Save it all","Buy lots of food"],
+["My role in a zombie attack?","Leader","Runner","First to fall","Snack collector"],
+["What makes me laugh most?","Memes","Silly jokes","People falling","My own jokes"],
+["My secret talent is?","Sleeping anywhere","Eating fast","Making excuses","Mimicry"],
+["What do I lose most often?","Keys","Earphones","Patience","Charger"],
+["My 3 AM activity?","Scrolling","Snacking","Overthinking","Snoring"],
+["If I were a food, I'd be?","Samosa","Ice cream","Maggi","Chilli"],
+["My excuse for being late?","Traffic","Alarm failed","Nearly there","No excuse"],
+["What would I do if I saw a lizard?","Scream","Run","Ignore it","Befriend it"],
+["How many alarms do I need?","One","Two or three","Five or more","Someone wakes me"],
+["My dancing style is?","Pro moves","Wedding steps","Robot","I never dance"],
+["My singing is best described as?","Concert ready","Bathroom star","Painful","Humming only"],
+["Which superpower would I pick?","Flying","Invisibility","Mind reading","No need to sleep"],
+["What would I be famous for?","Comedy","Food reviews","Napping","Drama"],
+["My phone battery is usually?","Full","Half","Below 20%","Dead"],
+["What do I do on a video call?","Look at myself","Stay muted","Talk nonstop","Turn camera off"],
+["My reaction to my own mistake?","Laugh","Blame someone","Hide","Pretend it was planned"],
+["Which would I survive without least?","Phone","Food","Sleep","Wi-Fi"],
+["My typing style is?","Full sentences","Short forms","Emojis only","Many typos"],
+["If I had a tail, I'd use it to?","Hold snacks","Swat people","Show my mood","Take selfies"]],"💜 Best Friends":[["Who would I call first in trouble?","Best friend","Parent","Sibling","No one"],
+["What nickname style do I like?","Cute","Funny","My real name","Food names"],
+["What do we do most together?","Talk","Eat","Play","Roam around"],
+["What is my best friend duty?","Keep secrets","Cheer them up","Give honest advice","Take photos"],
+["Do I share my secrets?","Always","Often","Sometimes","Never"],
+["How would I celebrate your birthday?","Midnight call","Surprise party","A gift","Dinner out"],
+["What annoys me in a best friend?","Late replies","New favourites","Forgetting plans","Too much teasing"],
+["Our dream trip would be to?","Goa","Manali","Dubai","Japan"],
+["How jealous do I get?","Very","A little","Rarely","Not at all"],
+["What would I defend you from?","Bullies","Gossip","Bad choices","Boring people"],
+["Our friendship is mostly?","Chaos","Comfort","Comedy","Deep talks"],
+["What do I send you most?","Memes","Reels","Voice notes","Photos"],
+["Who apologises first?","Me","You","Whoever is wrong","Nobody"],
+["What would I never share?","Food","Phone","Password","Clothes"],
+["How do I greet my best friend?","Hug","High five","Insult with love","Just a smile"],
+["How long can I go without talking?","A day","A week","A month","No limit"],
+["What would we open together?","Cafe","Clothing shop","YouTube channel","Travel agency"],
+["When you're wrong, I will?","Tell you directly","Hint gently","Support anyway","Tease you"],
+["What makes a best friend special?","Trust","Time","Understanding","Laughter"],
+["In our duo, I am?","The brain","The troublemaker","The calm one","The talker"]],"🎲 Fun & Games":[["My favourite kind of game?","Mobile","Outdoor","Board","Card"],
+["Which board game do I pick?","Ludo","Chess","Carrom","Monopoly"],
+["My favourite sport?","Cricket","Football","Badminton","None"],
+["How do I act when I lose?","Ask a rematch","Sulk","Laugh","Call it cheating"],
+["Truth or dare?","Truth","Dare","Both","Neither"],
+["My role in a team game?","Captain","Strategist","Supporter","Spectator"],
+["My ideal party activity?","Dancing","Games","Eating","Chatting"],
+["Which ride do I choose?","Roller coaster","Ferris wheel","Water ride","I just watch"],
+["My favourite screen entertainment?","Movies","Web series","Reels","Gaming videos"],
+["Which game character am I?","Hero","Villain","Healer","Sidekick"],
+["My favourite rainy day activity?","Movie","Sleep","Get wet","Snacks and tea"],
+["Am I competitive?","Extremely","Somewhat","Only with friends","Not at all"],
+["Which puzzle do I enjoy?","Riddles","Sudoku","Crosswords","None"],
+["My karaoke choice?","Romantic song","Party song","Sad song","I refuse"],
+["My favourite festival?","Diwali","Holi","Eid","Christmas"],
+["My picnic contribution?","Food","Music","Games","Just myself"],
+["Which would I try?","Skydiving","Scuba diving","Trekking","None of these"],
+["My favourite holiday style?","Adventure","Relaxing","Sightseeing","Food trail"],
+["Which app do I open most?","WhatsApp","Instagram","YouTube","A game"],
+["My lucky move in games?","Plan carefully","Guess","Copy others","Trust luck"]],"📸 Personal Memories":[["My favourite childhood memory is about?","Family trips","School","Festivals","Playing outside"],
+["My favourite school subject was?","Maths","Science","English","Art"],
+["What kind of student was I?","Topper","Average","Backbencher","Class clown"],
+["My childhood dream job?","Doctor","Pilot","Teacher","Actor"],
+["My favourite childhood show?","Cartoons","Superhero shows","Family serials","Sports"],
+["What did I collect as a child?","Cards","Stickers","Coins","Nothing"],
+["My favourite childhood snack?","Chocolate","Chips","Ice lolly","Homemade treats"],
+["Who was I closest to growing up?","Mother","Father","Sibling","Grandparent"],
+["What got me in trouble most?","Talking","Fighting","Not studying","Coming home late"],
+["My first phone was?","Keypad phone","Android","iPhone","A family phone"],
+["What memory do I replay most?","A happy day","An awkward moment","A trip","A goodbye"],
+["My best birthday was with?","Family","Friends","Both","Just me"],
+["Which school moment did I love?","Lunch break","Sports day","Annual function","Last bell"],
+["What did I fear as a child?","Darkness","Injections","Exams","Dogs"],
+["My favourite childhood game?","Hide and seek","Cricket","Video games","Tag"],
+["How did I usually get to school?","Walking","Bus","Cycle","Family vehicle"],
+["What do I keep as a keepsake?","Photos","Letters","Gifts","Nothing"],
+["My proudest moment was about?","Studies","Sports","Talent","Helping someone"],
+["Where did I spend holidays?","Relatives' home","Home","Trips","Classes"],
+["What would I relive?","Childhood","School days","A special trip","Last year"]]};
+
+const redraw = f => { const y=scrollY; f(); scrollTo(0,y); };
+const full = () => draft.qs.length >= draft.size;
+function setSize(n){ draft.size=Math.min(20,Math.max(5,Math.round(Number(n))||10)); keep(); redraw(Create); }
+function removeQ(i){ draft.qs.splice(i,1); keep(); redraw(Create); }
+function clearQs(){ draft.qs=[]; keep(); redraw(Create); }
+function addCustom(){
+  if(full()) return fail(`You already have ${draft.size}. Remove one or choose a bigger size.`);
+  draft.qs.push({q:'',o:['','','',''],c:null}); keep(); redraw(Create);
+  [...document.querySelectorAll('.qtext')].pop().focus();
+}
+function toggle(k,n){
+  const [q,...o]=LIB[k][n], id=k+n, i=draft.qs.findIndex(x=>x.id===id || x.q===q);
+  if(i>=0) draft.qs.splice(i,1);
+  else if(full()) return fail(`Limit of ${draft.size} reached.`);
+  else draft.qs.push({id,q,o,c:null});
+  keep(); redraw(()=>Cat(k));
+}
+function Cat(k){
+  show(`<div class="card stick"><b>${draft.qs.length} of ${draft.size} selected</b><p class="err" id="err"></p><button class="main" onclick="Create()">Edit selected questions</button></div>
+  <h2>${esc(k)}</h2>${LIB[k].map(([q,...o],n)=>{ const on=draft.qs.some(x=>x.id===k+n || x.q===q);
+  return `<button class="${on?'sel':''}" aria-pressed="${on}" onclick="toggle('${k}',${n})">${on?'✅':'➕'} ${esc(q)}</button>`; }).join('')}`);
+}
+function Create(){
+  show(`<h2>Create your quiz</h2>
+  <input placeholder="Your name" maxlength="40" value="${esc(draft.name)}" oninput="draft.name=this.value;keep()">
+  <p>How many questions?</p><div class="row"><button aria-label="Fewer questions" ${draft.size<=5?'disabled':''} onclick="setSize(draft.size-1)">−</button><input type="number" inputmode="numeric" min="5" max="20" step="1" aria-label="Number of questions (5 to 20)" style="text-align:center" value="${draft.size}" onchange="setSize(this.value)"><button aria-label="More questions" ${draft.size>=20?'disabled':''} onclick="setSize(draft.size+1)">+</button></div>
+  <h2>Question library</h2><div class="grid">${Object.keys(LIB).map(k=>`<button class="card" onclick="Cat('${k}')">${esc(k)}<br><small>20 questions</small></button>`).join('')}</div>
+  <h2>Your questions (${draft.qs.length}/${draft.size})</h2><p>Edit anything, then tap the circle next to your true answer.</p>
+  ${draft.qs.map((x,i)=>`<div class="card"><b>Question ${i+1}</b><input class="qtext" aria-label="Question ${i+1}" placeholder="Your question" maxlength="150" value="${esc(x.q)}" oninput="draft.qs[${i}].q=this.value;keep()">
+  ${x.o.map((o,j)=>`<div class="opt"><input type="radio" name="r${i}" aria-label="Correct answer" ${x.c===j?'checked':''} onchange="draft.qs[${i}].c=${j};keep()"><input aria-label="Option ${j+1}" placeholder="Option ${j+1}" maxlength="80" value="${esc(o)}" oninput="draft.qs[${i}].o[${j}]=this.value;keep()"></div>`).join('')}<button onclick="removeQ(${i})">Remove question</button></div>`).join('')}
+  <button onclick="addCustom()">Add custom question</button><button onclick="clearQs()">Remove all questions</button>
+  <p class="err" id="err"></p><button class="main" onclick="Preview()">Preview quiz</button>${home}`);
+}
+function Preview(){
+  if(!draft.name.trim()) return fail('Enter your name at the top of the page.');
+  if(draft.qs.length!==draft.size) return fail(`You chose ${draft.size} questions but have ${draft.qs.length}. Add or remove some, or change the size.`);
+  const bad = draft.qs.findIndex(x => !x.q.trim() || x.o.some(o=>!o.trim()) || new Set(x.o.map(o=>o.trim().toLowerCase())).size<4 || x.c===null);
+  if(bad>=0) return fail(`Question ${bad+1} needs a question, four different options and a marked answer.`);
+  show(`<h2>Preview</h2>${draft.qs.map((x,i)=>`<div class="card"><b>${i+1}. ${esc(x.q)}</b>${x.o.map((o,j)=>`<div>${x.c===j?'✅':'▫️'} ${esc(o)}</div>`).join('')}</div>`).join('')}
+  <button class="main" onclick="save()">Save quiz</button><button onclick="Create()">Edit quiz</button><p class="err" id="err"></p>`);
+}
+async function save(){
+  try{
+    const {session} = await call(sb?.auth.getSession());
+    if(!session) return Login(save);
+    loading();
+    const id = await call(sb.rpc('create_quiz',{p_name:draft.name, p_questions:draft.qs}));
+    draft=fresh(); try{localStorage.removeItem('draft')}catch{}
+    Ready(id);
+  }catch(e){ if(!$('err')) Create(); fail(e.message); }
+}
+function Ready(id){
+  const url = location.href.split('#')[0]+'#q/'+id;
+  show(`<div class="card mid"><h2>Your quiz is ready!</h2><input id="url" readonly value="${esc(url)}" aria-label="Invitation link">
+  <button class="main" onclick="copy('${id}',this)">Copy Link</button>
+  <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('How well do you know me? '+url)}">WhatsApp Share</a>
+  <p>Share it privately. Anyone who gets a forwarded link can also open and play it.</p><a class="btn" href="#dash">Open my dashboard</a></div>`);
+}
+async function copy(id,b){
+  const url = location.href.split('#')[0]+'#q/'+id;
+  try{ await navigator.clipboard.writeText(url); b.textContent='Copied'; }catch{ prompt('Copy this link:',url); }
+}
+
+function Login(next){
+  show(`<div class="card"><h2>Your private account</h2><p>This protects your dashboard.</p>
+  <input id="em" type="email" placeholder="Email" autocomplete="email"><input id="pw" type="password" placeholder="Password (6+ characters)">
+  <button class="main" id="in">Log in</button><button id="up">Create account</button><p class="err" id="err"></p>${home}</div>`);
+  const go = async method => {
+    const email=$('em').value.trim(), password=$('pw').value;
+    if(!email.includes('@') || password.length<6) return fail('Enter a valid email and a password of 6 or more characters.');
+    try{
+      const d = await call(sb?.auth[method]({email,password}));
+      if(!d.session) return fail('Check your email to confirm, then log in.');
+      next();
+    }catch(e){ fail(e.message); }
+  };
+  $('in').onclick=()=>go('signInWithPassword'); $('up').onclick=()=>go('signUp');
+}
+async function Dash(){
+  loading();
+  try{
+    const {session} = await call(sb?.auth.getSession());
+    if(!session) return Login(Dash);
+    const quizzes = await call(sb.from('quizzes').select('id,owner_name,created_at,questions(count),participants(name,scores(score))').order('created_at',{ascending:false}));
+    show(`<h2>My dashboard</h2><button onclick="Dash()">Refresh</button>${quizzes.length ? quizzes.map(q=>{
+      const total = q.questions[0].count;
+      const p = q.participants.map(x=>({n:x.name,s:[x.scores].flat()[0]?.score ?? 0})).sort((a,b)=>b.s-a.s);
+      const avg = p.length ? p.reduce((t,x)=>t+x.s,0)/p.length : 0;
+      return `<div class="card"><b>${esc(q.owner_name)}’s quiz, ${new Date(q.created_at).toLocaleDateString()}</b>
+      ${p.length ? `<p>Participants: ${p.length}<br>Highest: ${esc(p.filter(x=>x.s===p[0].s).map(x=>x.n).join(', '))} (${p[0].s}/${total})<br>Average: ${avg.toFixed(1)}/${total} (${Math.round(avg/total*100)}%)</p>
+      <ol>${p.map(x=>`<li>${esc(x.n)}: ${x.s}/${total} (${Math.round(x.s/total*100)}%)</li>`).join('')}</ol>` : '<p>No one has played yet. Share your link.</p>'}
+      <button onclick="copy('${q.id}',this)">Copy invitation link</button></div>`;
+    }).join('') : '<div class="card">No quizzes yet.</div>'}
+    <a class="btn main" href="#create">Create a quiz</a><button onclick="sb.auth.signOut().then(()=>location.hash='')">Log out</button>${home}`);
+  }catch(e){ fail(e.message); }
+}
+
+async function Play(id){
+  loading();
+  try{
+    const quiz = await call(sb?.rpc('get_quiz',{p_id:id}));
+    if(!quiz) return fail('Quiz not found. Ask your friend for the link again.');
+    game={id,quiz,i:0,ans:[],name:''};
+    show(`<div class="card mid"><h1>${esc(quiz.owner_name)}’s quiz</h1><p>How well do you know ${esc(quiz.owner_name)}? ${esc(quiz.owner_name)} will see your name and score.</p>
+    <input id="nm" maxlength="40" placeholder="Your name"><button class="main" onclick="start()">Let's Play!</button><p class="err" id="err"></p></div>`);
+  }catch(e){ fail(e.message); }
+}
+function start(){ game.name=$('nm').value.trim(); game.name ? Question() : fail('Enter your name to start.'); }
+function Question(){
+  const {quiz,i,ans}=game, q=quiz.questions[i], last=i===quiz.questions.length-1;
+  show(`<p>Question ${i+1} of ${quiz.questions.length}</p><div class="bar"><i style="width:${(i+1)/quiz.questions.length*100}%"></i></div>
+  <div class="card"><h2>${esc(q.body)}</h2>${q.options.map(o=>`<button class="${ans[i]===o.id?'sel':''}" aria-pressed="${ans[i]===o.id}" onclick="game.ans[${i}]='${o.id}';Question()">${esc(o.body)}</button>`).join('')}</div>
+  <p class="err" id="err"></p><div class="row"><button ${i?'':'disabled'} onclick="game.i--;Question()">Previous Question</button>
+  <button class="main" id="nx">${last?'Submit answers':'Next Question'}</button></div>`);
+  $('nx').onclick = () => { if(!ans[i]) return fail('Pick an answer first.'); if(last) return submit(); game.i++; Question(); };
+}
+async function submit(){
+  $('nx').disabled=true; $('nx').textContent='Scoring…';
+  try{
+    const s = await call(sb.rpc('submit_quiz',{p_quiz:game.id,p_name:game.name,p_answers:game.ans}));
+    const total=game.quiz.questions.length, r=s/total, pct=Math.round(r*100);
+    const msg = r<=.3?'You need to know me better!':r<=.6?"Not bad, but there's room to improve.":r<=.8?'You know me pretty well!':'Wow! You know me inside out!';
+    show(`<div class="card mid"><p>${esc(game.name)}, your score is</p><h1>${s}/${total}</h1><div class="bar"><i style="width:${pct}%"></i></div><h2>${pct}%</h2><p>${msg}</p><a class="btn main" href="#create">Create Your Quiz</a>${home}</div>`);
+  }catch(e){ fail(e.message); $('nx').disabled=false; $('nx').textContent='Submit answers'; }
+}
+function route(){
+  const h=location.hash.slice(1);
+  if(h.startsWith('q/')) Play(h.slice(2));
+  else ({create:Create,take:Take,dash:Dash}[h]||Home)();
+}
+onhashchange=route; route();
+</script>
+</body>
+</html>
